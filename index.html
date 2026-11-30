@@ -810,13 +810,9 @@ function renderPerson(){
   manage.appendChild(addInput);
   host.appendChild(manage);
 
-  const hideDoneWrap = document.createElement('label');
-  hideDoneWrap.style.cssText='display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);margin-bottom:10px;';
-  hideDoneWrap.innerHTML = `<input type="checkbox" id="hideDoneChk"> 완료 항목 숨기기`;
-  host.appendChild(hideDoneWrap);
-  const hideDoneChk = hideDoneWrap.querySelector('input');
-  hideDoneChk.checked = window.__hideDone !== false;
-  hideDoneChk.onchange = ()=>{ window.__hideDone = hideDoneChk.checked; renderPersonBoard(); };
+  const hideBar = hideChecksEl(personHide(), renderPersonBoard);
+  hideBar.style.marginBottom = '10px';
+  host.appendChild(hideBar);
 
   const board = document.createElement('div');
   board.className='person-board';
@@ -824,8 +820,23 @@ function renderPerson(){
   host.appendChild(board);
   renderPersonBoard();
 }
+// 담당자별 화면: 숨길 상태 (기본값: 완료/FAIL/보류 숨김 → 예정·진행중만 표시)
+const HIDE_STATUS = {done:'완료', fail:'FAIL', hold:'보류'};
+function personHide(){ return window.__hideSt || (window.__hideSt = {done:true, fail:true, hold:true}); }
+function hideChecksEl(state, onChange){
+  const el = document.createElement('div');
+  el.style.cssText = 'display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--ink-soft);';
+  Object.entries(HIDE_STATUS).forEach(([k, label])=>{
+    const lab = document.createElement('label');
+    lab.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;';
+    lab.innerHTML = `<input type="checkbox"${state[k]?' checked':''}> ${label} 항목 숨기기`;
+    lab.querySelector('input').onchange = (e)=>{ state[k] = e.target.checked; onChange(); };
+    el.appendChild(lab);
+  });
+  return el;
+}
 // 한 사람에게 배정된 항목 목록 (카드와 팝업이 같이 사용)
-function personEntries(name, hideDone){
+function personEntries(name, hide){
   const entries = [];
   const leaveTasks = [];
   const d0 = new Date(), today = `${d0.getFullYear()}-${String(d0.getMonth()+1).padStart(2,'0')}-${String(d0.getDate()).padStart(2,'0')}`;
@@ -839,11 +850,11 @@ function personEntries(name, hideDone){
     if(t.items && t.items.length){
       t.items.filter(it=>it.assignee===name).forEach(it=>{
         const st = it.status||t.status;
-        if(hideDone && st==='done') return;
+        if(hide[st]) return;
         entries.push({task:t, item:it, text: it.text, status: st, isItem:true});
       });
     }else if((t.assignees||[]).includes(name)){
-      if(hideDone && t.status==='done') return;
+      if(hide[t.status]) return;
       entries.push({task:t, text: t.title, status: t.status, isItem:false});
     }
   });
@@ -855,7 +866,7 @@ function personEntries(name, hideDone){
 // 담당자 이름을 누르면 열리는 넓은 팝업: 그 사람의 전체 항목을 기간별로 크게 보여준다
 function openPersonPopup(name){
   const old = document.getElementById('personPopup'); if(old) old.remove();
-  let hideDone = window.__hideDone !== false;
+  const hide = {...personHide()}; // 팝업 안에서 바꾼 값은 팝업에만 적용
   const ov = document.createElement('div');
   ov.className = 'overlay'; ov.id = 'personPopup'; ov.style.zIndex = 40; // 작업 수정 창(50)보다 아래
   const box = document.createElement('div');
@@ -872,17 +883,13 @@ function openPersonPopup(name){
   ov.addEventListener('mousedown', (e)=>{ if(e.target===ov) close(); });
 
   function draw(){
-    const {entries, leaveTasks} = personEntries(name, hideDone);
+    const {entries, leaveTasks} = personEntries(name, hide);
     box.innerHTML = '';
 
     const head = document.createElement('div');
     head.className = 'pp-head';
     head.innerHTML = `<h3 style="margin:0;">${escapeHtml(name)}</h3><span class="pp-count">${entries.length}건</span><div style="flex:1"></div>`;
-    const lab = document.createElement('label');
-    lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-soft);cursor:pointer;';
-    lab.innerHTML = `<input type="checkbox"${hideDone?' checked':''}> 완료 항목 숨기기`;
-    lab.querySelector('input').onchange = (e)=>{ hideDone = e.target.checked; draw(); };
-    head.appendChild(lab);
+    head.appendChild(hideChecksEl(hide, draw));
     const x = document.createElement('button');
     x.className = 'btn small'; x.textContent = '닫기 ✕'; x.onclick = close;
     head.appendChild(x);
@@ -953,7 +960,7 @@ function renderPersonBoard(){
   const board = document.getElementById('personBoard');
   if(!board) return;
   board.innerHTML='';
-  const hideDone = window.__hideDone !== false;
+  const hide = personHide();
   const names = allPeopleNames();
   if(names.length===0){
     board.innerHTML = '<div class="empty">아직 등록된 인력이 없습니다. 위에서 이름을 추가하거나, 작업에 담당자를 지정해보세요.</div>';
@@ -962,7 +969,7 @@ function renderPersonBoard(){
   names.forEach(name=>{
     const card = document.createElement('div');
     card.className='person-card';
-    const {entries, leaveTasks} = personEntries(name, hideDone);
+    const {entries, leaveTasks} = personEntries(name, hide);
 
     card.innerHTML = `<div class="pname" title="클릭하면 전체 항목을 크게 볼 수 있어요" style="cursor:pointer;">${escapeHtml(name)} <span style="font-size:11px;font-weight:400;color:var(--ink-soft);">· 크게 보기 ⤢</span></div>`;
     card.querySelector('.pname').onclick = ()=> openPersonPopup(name);
