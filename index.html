@@ -153,6 +153,9 @@
   .sum-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px;}
   .sum-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;}
   .sum-label{font-size:12px;color:var(--ink-soft);}
+  .detail-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:4px 0 10px;}
+  .detail-toggle{background:none;border:none;padding:4px 2px;font-size:15px;font-weight:700;color:var(--navy-deep);cursor:pointer;font-family:inherit;}
+  .detail-toggle small{font-weight:400;font-size:12px;color:var(--ink-soft);margin-left:4px;}
   .frame-bar{display:flex;justify-content:flex-end;margin-bottom:4px;font-size:12px;}
   .frame-bar a{color:var(--ink-soft);text-decoration:none;}
   .frame-bar a:hover{color:var(--navy);text-decoration:underline;}
@@ -1235,6 +1238,7 @@ function personOptions(withBlank){
 const ENVS = {QA:'QA', Staging:'Staging', Prod:'Prod'};
 const SCOPES = {personal:'개인용', shared:'공통용'};
 let sampleFilter = {owner:'', env:'', scope:'', q:''};
+let sampleDetailOpen = false; // 상세현황 접힘 상태 (기본: 접힘)
 let sampleView = 'table';
 
 function samplesFiltered(){
@@ -1311,28 +1315,36 @@ function renderSamples(){
   }).join('');
   host.appendChild(brk);
 
+  // 상세현황: 제목을 누르면 접고 펼침 (+ 시료 추가는 접혀 있어도 보이도록 제목줄에 둠)
+  const dHead = document.createElement('div'); dHead.className = 'detail-head';
+  dHead.innerHTML = `<button type="button" class="detail-toggle" aria-expanded="${sampleDetailOpen}">${sampleDetailOpen?'▾':'▸'} 상세현황 <small>${all.length}건</small></button>
+    <button class="btn primary" id="smAdd">+ 시료 추가</button>`;
+  host.appendChild(dHead);
+  dHead.querySelector('.detail-toggle').onclick = ()=>{ sampleDetailOpen = !sampleDetailOpen; renderSamples(); };
+  dHead.querySelector('#smAdd').onclick = ()=> openSampleForm(null);
+  const body = document.createElement('div');
+  if(!sampleDetailOpen) return host.appendChild(body); // 접힘: 필터·표를 그리지 않음
+  host.appendChild(body);
+
   const bar = document.createElement('div'); bar.className = 'toolbar';
   const opt = (arr, cur)=> arr.map(o=>`<option value="${escapeHtml(o[0])}"${o[0]===cur?' selected':''}>${escapeHtml(o[1])}</option>`).join('');
   bar.innerHTML = `<input type="text" id="smQ" placeholder="CPU/IP/평가항목/비고 검색" value="${escapeHtml(sampleFilter.q)}">
     <select id="smOwner">${opt(personOptions(true), sampleFilter.owner)}</select>
     <select id="smEnv">${opt([['','전체 환경'], ...Object.entries(ENVS)], sampleFilter.env)}</select>
     <select id="smScope">${opt([['','개인용/공통용'], ...Object.entries(SCOPES)], sampleFilter.scope)}</select>
-    <select id="smView">${opt([['table','표 보기'],['person','담당자별 보기']], sampleView)}</select>
-    <div class="spacer"></div>
-    <button class="btn primary" id="smAdd">+ 시료 추가</button>`;
-  host.appendChild(bar);
+    <select id="smView">${opt([['table','표 보기'],['person','담당자별 보기']], sampleView)}</select>`;
+  body.appendChild(bar);
   const q = bar.querySelector('#smQ');
   q.oninput = ()=>{ sampleFilter.q = q.value; const pos = q.selectionStart; renderSamples(); const nq = document.getElementById('smQ'); nq.focus(); nq.setSelectionRange(pos,pos); };
   bar.querySelector('#smOwner').onchange = e=>{ sampleFilter.owner = e.target.value; renderSamples(); };
   bar.querySelector('#smEnv').onchange = e=>{ sampleFilter.env = e.target.value; renderSamples(); };
   bar.querySelector('#smScope').onchange = e=>{ sampleFilter.scope = e.target.value; renderSamples(); };
   bar.querySelector('#smView').onchange = e=>{ sampleView = e.target.value; renderSamples(); };
-  bar.querySelector('#smAdd').onclick = ()=> openSampleForm(null);
 
   if(list.length===0){
     const e = document.createElement('div'); e.className = 'empty';
     e.textContent = all.length ? '조건에 맞는 시료가 없습니다.' : '등록된 시료가 없습니다. 오른쪽 위 "+ 시료 추가"로 등록해주세요.';
-    host.appendChild(e); return;
+    body.appendChild(e); return;
   }
   if(sampleView==='person'){
     const board = document.createElement('div'); board.className = 'person-board';
@@ -1352,7 +1364,7 @@ function renderSamples(){
       });
       board.appendChild(c);
     });
-    host.appendChild(board); return;
+    body.appendChild(board); return;
   }
   const rows = list.slice().sort((a,b)=> (a.owner||'').localeCompare(b.owner||'') || (a.name||'').localeCompare(b.name||''));
   const wrap = document.createElement('div'); wrap.className = 'tbl-wrap';
@@ -1367,7 +1379,7 @@ function renderSamples(){
     tr.onclick = ()=> openSampleForm(s);
     tb.appendChild(tr);
   });
-  host.appendChild(wrap);
+  body.appendChild(wrap);
 }
 
 // ---------------- Aging관리 (외부 모니터링 사이트 삽입) ----------------
