@@ -947,12 +947,20 @@ function openPersonPopup(name){
           <div class="pp-title">${escapeHtml(en.text)}${t.note&&!en.isItem?`<div class="pp-note">${escapeHtml(t.note)}</div>`:''}</div>
           <div class="pp-parent">${en.isItem?escapeHtml(t.title):''}</div>
           <div class="pp-dates">${dates}</div>`;
-        row.onclick = ()=>{ close(); openModal(t); };
+        row.onclick = ()=>{ close(); openModal(data.tasks.find(x=>x.id===t.id) || t); };
         // 상태는 이 창에서 바로 변경 (스케줄 화면으로 이동하지 않음)
         const sel = row.querySelector('.pp-status');
         sel.onclick = (e)=> e.stopPropagation();
         sel.onchange = ()=>{
-          if(en.isItem) en.item.status = sel.value; else t.status = sel.value;
+          // 저장이 끝나면 data 전체가 새 객체로 교체되므로, 눌린 시점의 최신 data에서 다시 찾아 수정한다
+          const curT = data.tasks.find(x=>x.id===t.id);
+          if(curT){
+            if(en.isItem){
+              const its = curT.items||[];
+              const idx = its.indexOf(en.item) >= 0 ? its.indexOf(en.item) : its.findIndex(i=>i.text===en.text && i.assignee===name);
+              if(idx>=0) its[idx].status = sel.value;
+            } else curT.status = sel.value;
+          }
           scheduleSave();
           renderCurrentTab();
           const top = box.querySelector('.pp-body')?.scrollTop || 0;
