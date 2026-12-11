@@ -1314,7 +1314,7 @@ function renderHdd(host){
   const total = list.reduce((a,h)=>a+(Number(h.qty)||0),0);
   const sec = document.createElement('div'); sec.style.marginTop = '22px';
   sec.innerHTML = `<div class="detail-head"><span class="detail-toggle" style="cursor:default">RAID HDD 보유 현황 <small>총 ${total}개 / ${list.length}건</small></span></div>
-    <div class="tbl-wrap"><table class="tbl" style="width:auto;"><thead><tr><th>보유자</th><th>제조사</th><th>과제</th><th>용량</th><th class="num">개수</th><th>비고</th></tr></thead><tbody></tbody></table></div>`;
+    <div class="tbl-wrap" style="display:block;width:fit-content;max-width:100%;"><table class="tbl" style="width:auto;"><thead><tr><th>보유자</th><th>제조사</th><th>과제</th><th>용량</th><th class="num">개수</th><th>비고</th></tr></thead><tbody></tbody></table></div>`;
   const tb = sec.querySelector('tbody');
   const names = personOptions(false).map(o=>o[0]);
   list.forEach(h=>{
