@@ -1314,7 +1314,7 @@ function renderHdd(host){
   const total = list.reduce((a,h)=>a+(Number(h.qty)||0),0);
   const sec = document.createElement('div'); sec.style.marginTop = '22px';
   sec.innerHTML = `<div class="detail-head"><span class="detail-toggle" style="cursor:default">RAID HDD 보유 현황 <small>총 ${total}개 / ${list.length}건</small></span></div>
-    <div class="tbl-wrap"><table class="tbl"><thead><tr><th>보유자</th><th>제조사</th><th>과제</th><th>용량</th><th class="num">개수</th><th>비고</th></tr></thead><tbody></tbody></table></div>`;
+    <div class="tbl-wrap"><table class="tbl" style="width:auto;"><thead><tr><th>보유자</th><th>제조사</th><th>과제</th><th>용량</th><th class="num">개수</th><th>비고</th></tr></thead><tbody></tbody></table></div>`;
   const tb = sec.querySelector('tbody');
   const names = personOptions(false).map(o=>o[0]);
   list.forEach(h=>{
@@ -1322,7 +1322,7 @@ function renderHdd(host){
     const ns = names.includes(h.owner) ? names : [h.owner, ...names];
     tr.innerHTML = `<td><select>${ns.map(n=>`<option value="${escapeHtml(n)}"${n===h.owner?' selected':''}>${escapeHtml(n)}</option>`).join('')}</select></td>
       <td>${escapeHtml(h.maker)}</td><td>${escapeHtml(h.project)}</td><td>${escapeHtml(h.cap)}</td><td class="num">${Number(h.qty)||0}</td>
-      <td><input type="text" class="hdd-note" placeholder="비고 입력" value="${escapeHtml(h.note||'')}" style="width:100%;min-width:160px;"></td>`;
+      <td><input type="text" class="hdd-note" placeholder="비고 입력" value="${escapeHtml(h.note||'')}" style="width:150px;"></td>`;
     tr.querySelector('.hdd-note').onchange = e=>{ // 입력을 마치면(포커스 이동/Enter) 저장
       const cur = data.hdds.find(x=>x.id===h.id);
       if(!cur) return;
