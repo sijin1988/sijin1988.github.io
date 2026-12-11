@@ -1322,7 +1322,7 @@ function renderHdd(host){
     const ns = names.includes(h.owner) ? names : [h.owner, ...names];
     tr.innerHTML = `<td><select>${ns.map(n=>`<option value="${escapeHtml(n)}"${n===h.owner?' selected':''}>${escapeHtml(n)}</option>`).join('')}</select></td>
       <td>${escapeHtml(h.maker)}</td><td>${escapeHtml(h.project)}</td><td>${escapeHtml(h.cap)}</td><td class="num">${Number(h.qty)||0}</td>
-      <td><input type="text" class="hdd-note" placeholder="비고 입력" value="${escapeHtml(h.note||'')}" style="width:150px;"></td>`;
+      <td><input type="text" class="hdd-note" placeholder="비고 입력 (40자)" maxlength="40" value="${escapeHtml(h.note||'')}" style="width:40em;max-width:70vw;"></td>`;
     tr.querySelector('.hdd-note').onchange = e=>{ // 입력을 마치면(포커스 이동/Enter) 저장
       const cur = data.hdds.find(x=>x.id===h.id);
       if(!cur) return;
